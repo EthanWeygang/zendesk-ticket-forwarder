@@ -165,13 +165,13 @@
   function sendViaResend(payload) {
     // Installed apps: the key is a secure setting, injected by Zendesk's proxy.
     // Local testing (zcli apps:server): settings are plain, so use the value directly.
-    var localKey = state.settings.resend_api_key;
+    var localKey = state.settings.resend_sending_key;
     return client.request({
       url: RESEND_URL,
       type: 'POST',
       contentType: 'application/json',
       headers: {
-        Authorization: 'Bearer ' + (localKey ? localKey : '{{setting.resend_api_key}}')
+        Authorization: 'Bearer ' + (localKey ? localKey : '{{setting.resend_sending_key}}') // header scope only
       },
       secure: !localKey,
       cors: false,
@@ -568,6 +568,14 @@
   }
 
   function bindModals() {
+    // Stop any pending handshake retries when Zendesk tears the app down.
+    client.on('app.willDestroy', function () {
+      Object.keys(modals).forEach(function (name) {
+        if (modals[name].retry) clearInterval(modals[name].retry);
+      });
+      modals = {};
+    });
+
     client.on('tfAck', function (name) {
       var m = modals[name || 'contacts'];
       if (!m) return;

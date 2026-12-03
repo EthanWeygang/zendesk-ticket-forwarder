@@ -20,9 +20,10 @@
   "domainWhitelist": ["api.resend.com"],
   "parameters": [
     {
-      "name": "resend_api_key",
+      "name": "resend_sending_key",
       "type": "text",
       "secure": true,
+      "scopes": ["header"],
       "required": true
     },
     {

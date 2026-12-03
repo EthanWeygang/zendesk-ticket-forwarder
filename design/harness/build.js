@@ -36,7 +36,10 @@ for (const [page, scenario] of Object.entries(scenarios)) {
   html = html.replace(/(href|src)="(style\.css|common\.js|main\.js|contacts\.js|messages\.js)"/g, '$1="../../assets/$2"');
   // Pin each page to its real size in Zendesk (headless browsers won't go narrower than ~500px).
   const size = { 'iframe.html': 'width:320px', 'contacts.html': 'width:420px;height:520px', 'messages.html': 'width:680px;height:620px' }[page];
-  html = html.replace('</head>', '  <style>html { background: #e9ebed; } body { ' + size + '; outline: 1px solid #d8dcde; }</style>\n</head>');
+  html = html.replace('</head>', '  <style>html { background: #e9ebed; } body { ' + size + '; outline: 1px solid #d8dcde; }' +
+    ' html.shot, html.shot body { background: #fff; outline: none; } html.shot body { width: auto; height: 100vh; }</style>\n' +
+    // Marketplace screenshots load these pages with #shot: plain white, no test outline.
+    '  <script>if (location.hash === "#shot") document.documentElement.className = "shot";</script>\n</head>');
   fs.writeFileSync(path.join(here, 'h-' + page), html);
   console.log('built h-' + page);
 }

@@ -1,4 +1,4 @@
-/* Ticket Forwarder: helpers shared by the sidebar (main.js) and the contacts window (contacts.js). */
+/* Ticket Forwarder: helpers shared by the sidebar, the Contacts window and the message picker. */
 (function (window) {
   'use strict';
 

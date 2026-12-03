@@ -86,11 +86,16 @@ function New-Pen($item) {
   $pen
 }
 
-function Draw-Tile($g, $items, [float]$x, [float]$y, [float]$size, [bool]$background = $true) {
+function Draw-Tile($g, $items, [float]$x, [float]$y, [float]$size, [bool]$background = $true, [float]$cornerShare = 0.2) {
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 
-  if ($background) {
-    $r = $size * 0.2
+  if ($background -and $cornerShare -le 0) {
+    # Square corners: the Zendesk Marketplace rounds app icons itself. No smoothing, so edges are solid.
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::None
+    $g.FillRectangle((New-Object System.Drawing.SolidBrush $Purple), $x, $y, $size, $size)
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  } elseif ($background) {
+    $r = $size * $cornerShare
     $bg = New-Path
     $bg.AddArc($x, $y, 2*$r, 2*$r, 180, 90)
     $bg.AddArc($x + $size - 2*$r, $y, 2*$r, 2*$r, 270, 90)
@@ -126,7 +131,7 @@ function Save-Logo([int]$n, [int]$size, [string]$path) {
   $bmp = New-Object System.Drawing.Bitmap $size, $size
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.Clear([System.Drawing.Color]::Transparent)
-  Draw-Tile $g (Get-Design $n) 0 0 $size
+  Draw-Tile $g (Get-Design $n) 0 0 $size $true 0   # square corners, as the Marketplace requires
   $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
   $g.Dispose(); $bmp.Dispose()
 }

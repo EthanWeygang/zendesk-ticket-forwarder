@@ -5,7 +5,7 @@
     "long_description": "Ticket Forwarder sends a normal forwarded email from the ticket sidebar, without changing the requester. Pick a recipient, add an optional note, and choose whether to send the original email, the whole public conversation, or the whole conversation including internal notes. Attachments are included. Replies can go straight to the customer, and an internal note records who forwarded the ticket and where it went.",
     "installation_instructions": "1. Create a free account at resend.com and verify a sending domain (for example mail.yourdomain.com).\n2. Create an API key with sending access.\n3. Paste the API key and your default From address into the settings below.\n4. Optionally list addresses you forward to often.",
     "parameters": {
-      "resend_api_key": {
+      "resend_sending_key": {
         "label": "Resend API key",
         "helpText": "An API key from resend.com with permission to send email. It is stored securely and never shown to agents."
       },
