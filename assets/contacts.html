@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contacts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="modal">
+  <main>
+    <div class="search-big">
+      <span class="mag" aria-hidden="true"></span>
+      <input type="text" id="search" placeholder="Search or type an email address" aria-label="Search contacts"
+        aria-controls="list" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        data-lpignore="true" data-1p-ignore data-form-type="other">
+    </div>
+
+    <ul class="results" id="list" role="listbox" aria-multiselectable="true" aria-label="Contacts"></ul>
+
+    <div class="new-contact" id="new-contact" hidden>
+      <input type="text" id="new-email" placeholder="Email address" aria-label="New email address" autocomplete="off"
+        autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
+      <button type="button" class="secondary" id="save-new">Save</button>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="modal-foot">
+      <button type="button" class="danger" id="remove" disabled>Remove</button>
+      <span class="grow"></span>
+      <button type="button" class="primary" id="done">Done</button>
+    </div>
+  </main>
+
+  <script src="https://static.zdassets.com/zendesk_app_framework_sdk/2.0/zaf_sdk.min.js"></script>
+  <script src="common.js"></script>
+  <script src="contacts.js"></script>
+</body>
+</html>

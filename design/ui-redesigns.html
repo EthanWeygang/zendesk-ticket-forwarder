@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Forwarder redesigns</title>
+<style>
+  :root {
+    --purple: #6a27b8;
+    --purple-dark: #4b1c84;
+    --purple-soft: #f3edfb;
+    --purple-line: #d9c7f0;
+    --ink: #2f3941;
+    --muted: #68737d;
+    --faint: #87929d;
+    --line: #d8dcde;
+    --hair: #e9ebed;
+    --soft: #f8f9f9;
+    --amber-bg: #fff8e6;
+    --amber-line: #f2d68a;
+    --amber-ink: #7a4f00;
+    --green: #038153;
+    --page: #eef0f2;
+    --white: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(106, 39, 184, 0.35);
+  }
+
+  /* ---------- presentation page ---------- */
+  .page { max-width: 1480px; margin: 0 auto; padding: 32px 24px 64px; }
+  .page h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.01em; }
+  .page .intro { margin: 0 0 22px; max-width: 70ch; color: var(--muted); }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .tab {
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--white);
+    font-weight: 600;
+  }
+  .tab[aria-selected="true"] { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+  .direction[hidden] { display: none; }
+  .direction > header { margin-bottom: 18px; max-width: 75ch; }
+  .direction h2 { margin: 0 0 4px; font-size: 20px; }
+  .direction > header p { margin: 0; color: var(--muted); }
+
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-top: 10px; color: var(--muted); font-size: 13px; max-width: 46ch; }
+  figcaption strong { color: var(--ink); }
+
+  /* Zendesk chrome around each screen */
+  .zd-sidebar {
+    width: 320px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .zd-apphead {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--hair);
+    font-weight: 600;
+  }
+  .zd-apphead .logo { width: 18px; height: 18px; border-radius: 4px; background: var(--purple); position: relative; }
+  .zd-apphead .logo::after {
+    content: ''; position: absolute; left: 4px; top: 5px; width: 10px; height: 7px;
+    border: 1.5px solid #fff; border-radius: 1px;
+  }
+  .zd-apphead .chev { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); margin-top: -4px; }
+  .sb { padding: 14px; }
+
+  .zd-modal {
+    background: var(--white);
+    border-radius: 10px;
+    box-shadow: 0 12px 36px rgba(47, 57, 65, 0.22), 0 0 0 1px rgba(47, 57, 65, 0.08);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .zd-modal.w-contacts { width: 420px; height: 500px; }
+  .zd-modal.w-messages { width: 600px; height: 560px; }
+  .mhead { display: flex; align-items: center; padding: 16px 18px 0; }
+  .mhead h3 { margin: 0; font-size: 16px; flex: 1; }
+  .mbody { flex: 1; min-height: 0; padding: 14px 18px; display: flex; flex-direction: column; }
+  .mfoot { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--hair); }
+  .mfoot .grow { flex: 1; color: var(--muted); font-size: 13px; }
+
+  /* ---------- shared app atoms ---------- */
+  .lbl { display: block; font-weight: 600; margin-bottom: 5px; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .field { margin-bottom: 14px; }
+
+  .input {
+    width: 100%; padding: 7px 10px;
+    border: 1px solid var(--line); border-radius: 4px; background: var(--white);
+  }
+  textarea.input { resize: none; min-height: 64px; }
+
+  .tokens {
+    position: relative;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+    min-height: 36px; padding: 4px 38px 4px 5px;
+    border: 1px solid var(--line); border-radius: 4px; background: var(--white);
+  }
+  .tokens.focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(106, 39, 184, 0.25); }
+  .tokens .typing { color: var(--faint); padding: 0 4px; font-size: 13px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 3px 1px 9px; border-radius: 999px;
+    background: #e9ebed; font-weight: 600; font-size: 12.5px; line-height: 20px;
+  }
+  .x {
+    position: relative; width: 18px; height: 18px; border: 0; padding: 0;
+    border-radius: 50%; background: transparent; color: var(--muted);
+  }
+  .x::before {
+    content: ''; position: absolute; inset: 0; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 1.5l7 7M8.5 1.5l-7 7' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 8px 8px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 1.5l7 7M8.5 1.5l-7 7' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 8px 8px no-repeat;
+  }
+  .x.lg { width: 26px; height: 26px; }
+  .x.lg::before { -webkit-mask-size: 10px 10px; mask-size: 10px 10px; }
+
+  .plus {
+    position: relative; width: 26px; height: 26px; padding: 0; flex: 0 0 auto;
+    border: 2px solid var(--purple); border-radius: 50%; background: var(--white); color: var(--purple);
+  }
+  .plus::before {
+    content: ''; position: absolute; inset: 0; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 1.5v11M1.5 7h11' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 1.5v11M1.5 7h11' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+  }
+  .tokens .plus { position: absolute; right: 5px; top: 4px; }
+
+  .tick {
+    position: relative; flex: 0 0 auto; width: 20px; height: 20px;
+    border: 1.5px solid var(--line); border-radius: 50%; background: var(--white);
+  }
+  .tick.sq { border-radius: 4px; }
+  .on > .tick, .tick.on { border-color: var(--purple); background: var(--purple); }
+  .on > .tick::after, .tick.on::after {
+    content: ''; position: absolute; left: 50%; top: 45%; width: 5px; height: 9px;
+    border: solid #fff; border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 8px 16px; border-radius: 4px; border: 1px solid var(--purple);
+    font-weight: 600;
+  }
+  .btn.primary { background: var(--purple); color: #fff; }
+  .btn.primary:hover { background: var(--purple-dark); }
+  .btn.ghost { background: var(--white); color: var(--purple); }
+  .btn.block { width: 100%; }
+  .link { border: 0; background: none; padding: 0; color: var(--purple); font-weight: 600; font-size: 13px; }
+
+  .badge { padding: 0 6px; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 18px; }
+  .badge.pub { background: #e9ebed; }
+  .badge.int { background: #ffe7a3; color: var(--amber-ink); }
+
+  .ico { width: 16px; height: 16px; flex: 0 0 auto; color: var(--faint); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+
+  /* ================= A. Built-in ================= */
+  .a-options { display: grid; gap: 6px; }
+  .a-opt {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--white);
+    text-align: left; width: 100%;
+  }
+  .a-opt .radio { margin-top: 2px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line); flex: 0 0 auto; position: relative; }
+  .a-opt.on { border-color: var(--purple); background: var(--purple-soft); }
+  .a-opt.on .radio { border-color: var(--purple); }
+  .a-opt.on .radio::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--purple); }
+  .a-opt b { display: block; font-weight: 600; }
+  .a-opt span.d { display: block; color: var(--muted); font-size: 12px; }
+  .a-check { display: flex; align-items: center; gap: 8px; }
+  .a-foot { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--hair); }
+  .a-subject { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+
+  .a-section { color: var(--muted); font-size: 12px; font-weight: 600; margin: 12px 0 4px; }
+  .a-list { list-style: none; margin: 0; padding: 0; }
+  .a-list li { display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 8px; border-radius: 4px; }
+  .a-list li:hover { background: var(--soft); }
+  .a-list .em { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .a-list .keep { flex: 0 0 26px; }
+
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 4px; overflow: auto; }
+  .tl { position: relative; display: flex; gap: 12px; padding: 0 0 14px 22px; }
+  .tl::before { content: ''; position: absolute; left: 5px; top: 14px; bottom: -2px; width: 2px; background: var(--hair); }
+  .tl:last-child::before { display: none; }
+  .tl .dot { position: absolute; left: 0; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: #c2c8cc; border: 2px solid var(--white); box-shadow: 0 0 0 1px #c2c8cc; }
+  .tl.int .dot { background: #f5a623; box-shadow: 0 0 0 1px #f5a623; }
+  .tl .card { flex: 1; display: flex; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; }
+  .tl.int .card { background: var(--amber-bg); border-color: var(--amber-line); }
+  .tl.on .card { border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+  .tl .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .tl .meta b { color: var(--ink); font-size: 13px; }
+  .tl p { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* ================= B. Compose ================= */
+  .b-card { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .b-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--hair); }
+  .b-row:last-child { border-bottom: 0; }
+  .b-row > .k { flex: 0 0 58px; padding-top: 6px; color: var(--muted); font-size: 13px; }
+  .b-send { margin-top: 14px; }
+  .b-row > .v { flex: 1; min-width: 0; }
+  .b-row .tokens { border: 0; padding-left: 0; min-height: 30px; }
+  .b-row .tokens .plus { top: 2px; right: 0; }
+  .b-select {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    padding: 5px 0; border: 0; background: none; text-align: left; font-weight: 600;
+  }
+  .b-select .chev { width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 0; }
+  .b-files { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 3px; }
+  .b-file { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 12.5px; background: var(--white); }
+  .b-file.off { color: var(--faint); text-decoration: line-through; background: var(--soft); }
+  .b-note { width: 100%; border: 0; padding: 5px 0; resize: none; min-height: 52px; }
+  .b-attach { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .b-clip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px 2px 6px; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--white); font-size: 12px; color: var(--ink);
+  }
+  .b-clip svg { width: 13px; height: 13px; fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .b-book { flex: 1; overflow: auto; margin-top: 10px; }
+  .b-letter { position: sticky; top: 0; background: var(--white); padding: 6px 2px 4px; font-weight: 700; color: var(--purple); border-bottom: 1px solid var(--hair); }
+  .b-entry { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--hair); }
+  .b-entry .em { flex: 1; }
+  .b-entry .who { font-size: 12px; color: var(--muted); }
+  .b-add { display: flex; gap: 8px; margin-top: 10px; }
+
+  .b-thread { flex: 1; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .b-mail { display: flex; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--hair); }
+  .b-mail:last-child { border-bottom: 0; }
+  .b-mail.on { background: var(--purple-soft); box-shadow: inset 3px 0 0 var(--purple); }
+  .b-mail.int .from::after { content: 'Internal note'; margin-left: 8px; padding: 0 6px; border-radius: 3px; background: #ffe7a3; color: var(--amber-ink); font-size: 11px; font-weight: 600; }
+  .b-mail .top { display: flex; justify-content: space-between; gap: 10px; }
+  .b-mail .from { font-weight: 600; }
+  .b-mail .when { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .b-mail .snip { color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .b-mail.open .snip { -webkit-line-clamp: 6; color: var(--ink); white-space: pre-line; }
+
+  /* ================= C. Quick send ================= */
+  .c-to { font-size: 15px; }
+  .c-to .tokens { min-height: 44px; padding: 6px 40px 6px 6px; border-width: 1.5px; }
+  .c-to .tokens .plus { top: 8px; }
+  .c-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .c-chip { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); font-size: 13px; font-weight: 600; }
+  .c-chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .c-files { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; }
+  .c-files li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--hair); font-size: 13px; }
+  .c-files li:last-child { border-bottom: 0; }
+  .c-files .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-files .sz { color: var(--faint); font-size: 12px; }
+  .c-files .tick { width: 18px; height: 18px; }
+  .c-addmsg { margin: 4px 0 14px; }
+  .c-send { position: relative; }
+  .c-done { margin-top: 12px; display: flex; gap: 8px; align-items: flex-start; padding: 9px 10px; border-radius: 6px; background: #edf8f4; color: #0b5a40; font-size: 13px; }
+  .c-done .ok { width: 16px; height: 16px; border-radius: 50%; background: var(--green); flex: 0 0 auto; position: relative; margin-top: 1px; }
+  .c-done .ok::after { content: ''; position: absolute; left: 50%; top: 45%; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg); }
+
+  .c-search { position: relative; }
+  .c-search input { padding: 11px 12px 11px 36px; font-size: 15px; border: 1.5px solid var(--purple); box-shadow: 0 0 0 3px rgba(106, 39, 184, 0.2); }
+  .c-search .mag { position: absolute; left: 12px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); border: 2px solid var(--faint); border-radius: 50%; }
+  .c-search .mag::after { content: ''; position: absolute; right: -5px; bottom: -4px; width: 6px; height: 2px; background: var(--faint); transform: rotate(45deg); }
+  .c-results { list-style: none; margin: 10px 0 0; padding: 0; flex: 1; overflow: auto; }
+  .c-results li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 6px; }
+  .c-results li.active { background: var(--purple-soft); }
+  .c-results mark { background: none; color: var(--purple); font-weight: 700; }
+  .c-results .em { flex: 1; }
+  .c-group { color: var(--muted); font-size: 12px; font-weight: 600; padding: 10px 10px 2px; }
+  .kbd { display: inline-block; padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; font-size: 11px; color: var(--muted); background: var(--white); }
+  .c-newline { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 6px; color: var(--purple); font-weight: 600; }
+  .c-pick { cursor: pointer; }
+  .c-pick:hover { background: var(--soft); }
+  .c-pick.active:hover { background: var(--purple-soft); }
+  .btn.remove { background: var(--white); color: #cc3340; border-color: #cc3340; }
+  .btn.remove:hover:not(:disabled) { background: #cc3340; color: #fff; }
+  .btn.remove:disabled { background: var(--soft); color: #b0b8be; border-color: var(--line); cursor: not-allowed; }
+
+  .c-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .c-tab { padding: 6px 10px; border: 0; background: none; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .c-tab.on { color: var(--ink); border-bottom-color: var(--purple); }
+  .c-tab span { color: var(--faint); font-weight: 400; margin-left: 4px; }
+  .c-rows { flex: 1; overflow: auto; }
+  .c-row { display: grid; grid-template-columns: 20px 18px 120px 1fr auto; gap: 10px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--hair); font-size: 13px; }
+  .c-row.on { background: var(--purple-soft); }
+  .c-row .who { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-row .sn { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-row .tm { color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .c-row .tick { width: 18px; height: 18px; }
+  .c-row.int .ico { color: #c98a00; }
+
+  @media (max-width: 700px) {
+    .zd-modal.w-messages, .zd-modal.w-contacts { width: 100%; }
+    .c-row { grid-template-columns: 20px 18px 1fr auto; }
+    .c-row .sn { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Ticket Forwarder redesigns</h1>
+  <p class="intro">Combined is the chosen design. A, B and C are the three original directions it was built from. Each one shows the ticket sidebar, the Contacts window and the message picker, using a real looking ticket. They all keep Zendesk's system font and neutrals so the app still looks at home in the agent workspace, and save the purple for selection and the main action.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-for="dir-d">Combined</button>
+    <button class="tab" role="tab" aria-selected="false" data-for="dir-a">A. Built-in</button>
+    <button class="tab" role="tab" aria-selected="false" data-for="dir-b">B. Compose</button>
+    <button class="tab" role="tab" aria-selected="false" data-for="dir-c">C. Quick send</button>
+  </div>
+
+  <!-- ====================================================== Combined -->
+  <section class="direction" id="dir-d">
+    <header>
+      <h2>Combined</h2>
+      <p>The pieces you picked, together: the Compose sidebar, the Quick send Contacts window with Remove, and the Compose message picker with attachments shown on each message.</p>
+    </header>
+    <div class="frames">
+      <figure>
+        <div class="zd-sidebar">
+          <div class="zd-apphead"><span class="logo"></span>Ticket Forwarder<span class="chev"></span></div>
+          <div class="sb">
+            <div class="b-card">
+              <div class="b-row"><span class="k">To</span><div class="v"><div class="tokens"><span class="pill">cs@nrggym.com<button class="x" aria-label="Remove"></button></span><span class="pill">memberships@nrggym.com<button class="x" aria-label="Remove"></button></span><button class="plus" aria-label="Contacts"></button></div></div></div>
+              <div class="b-row"><span class="k">Send</span><div class="v"><button class="b-select">Whole conversation<span class="chev"></span></button></div></div>
+              <div class="b-row"><span class="k">Files</span><div class="v"><div class="b-files"><span class="b-file">freeze-form.pdf</span><span class="b-file off">flight-booking.jpg</span></div></div></div>
+              <div class="b-row"><span class="k">Message</span><div class="v"><textarea class="b-note" placeholder="Add a message for the recipient"></textarea></div></div>
+            </div>
+
+            <button class="btn primary block b-send">Forward</button>
+          </div>
+        </div>
+        <figcaption><strong>Sidebar, from Compose.</strong> Laid out like an email header. Attachments are listed by name and tapped to leave one out. The + opens the Contacts window.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="zd-modal w-contacts">
+          <div class="mbody" style="padding-top:18px">
+            <div class="c-search"><span class="mag"></span><input class="input" value="mem"></div>
+            <ul class="c-results" id="d-contacts">
+              <li class="c-group">Matches</li>
+              <li class="active c-pick" tabindex="0" role="checkbox" aria-checked="false"><span class="tick"></span><span class="em"><mark>mem</mark>berships@nrggym.com</span><span class="kbd">Enter</span></li>
+              <li class="c-group">Recently used</li>
+              <li class="c-pick" tabindex="0" role="checkbox" aria-checked="false"><span class="tick"></span><span class="em">cs@nrggym.com</span></li>
+              <li class="c-pick" tabindex="0" role="checkbox" aria-checked="false"><span class="tick"></span><span class="em">frontdesk.leeds@nrggym.com</span></li>
+              <li class="c-group">Not in your contacts?</li>
+              <li class="c-newline"><span class="plus" style="width:22px;height:22px"></span>Save a new address</li>
+            </ul>
+          </div>
+          <div class="mfoot"><button class="btn remove" id="d-remove" disabled>Remove</button><span class="grow"></span><button class="btn primary">Done</button></div>
+        </div>
+        <figcaption><strong>Contacts window, from Quick send.</strong> Opens with the cursor in search, with recently used addresses at the top. Remove takes ticked contacts out of the list and stays greyed out until one is ticked. Try ticking one.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="zd-modal w-messages">
+          <div class="mhead"><h3>Choose messages</h3><button class="x lg" aria-label="Close"></button></div>
+          <div class="mbody">
+            <div class="b-thread">
+              <div class="b-mail on open"><span class="tick on"></span><div style="flex:1;min-width:0"><div class="top"><span class="from">Jordan Ellis</span><span class="when">2 Dec, 09:14</span></div><div class="snip">Hi, I'm going travelling for June and would like to freeze my membership for the month.
+I've attached the freeze form and a copy of my flight booking.
+Thanks, Jordan</div><div class="b-attach"><span class="b-clip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 7.5l-5.6 5.6a3.5 3.5 0 01-5-5L9 2.2a2.3 2.3 0 013.3 3.3l-6 6a1.1 1.1 0 01-1.6-1.6L10.2 4.4"/></svg>freeze-form.pdf</span><span class="b-clip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 7.5l-5.6 5.6a3.5 3.5 0 01-5-5L9 2.2a2.3 2.3 0 013.3 3.3l-6 6a1.1 1.1 0 01-1.6-1.6L10.2 4.4"/></svg>flight-booking.jpg</span></div></div></div>
+              <div class="b-mail int"><span class="tick"></span><div style="flex:1;min-width:0"><div class="top"><span class="from">Alex Morgan</span><span class="when">09:40</span></div><div class="snip">This belongs to the membership team, not support. Checked his account: annual plan, eligible for one freeze.</div></div></div>
+              <div class="b-mail on"><span class="tick on"></span><div style="flex:1;min-width:0"><div class="top"><span class="from">Alex Morgan</span><span class="when">09:42</span></div><div class="snip">Thanks Jordan, I'm passing this to our membership team who handle freezes. Our freeze terms are attached.</div><div class="b-attach"><span class="b-clip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 7.5l-5.6 5.6a3.5 3.5 0 01-5-5L9 2.2a2.3 2.3 0 013.3 3.3l-6 6a1.1 1.1 0 01-1.6-1.6L10.2 4.4"/></svg>freeze-terms.pdf</span></div></div></div>
+              <div class="b-mail on"><span class="tick on"></span><div style="flex:1;min-width:0"><div class="top"><span class="from">Jordan Ellis</span><span class="when">10:03</span></div><div class="snip">Great, thank you. Can the freeze start on the 1st?</div></div></div>
+            </div>
+          </div>
+          <div class="mfoot"><span class="grow">3 of 4 selected</span><button class="btn ghost">Cancel</button><button class="btn primary">Use selected</button></div>
+        </div>
+        <figcaption><strong>Message picker, from Compose.</strong> Reads like an email thread. Messages with attachments show each file with a paperclip, and selected messages get a purple edge.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ====================================================== A -->
+  <section class="direction" id="dir-a" hidden>
+    <header>
+      <h2>A. Built-in</h2>
+      <p>Looks like a feature Zendesk shipped. Every Include choice says what it will actually send, so agents don't have to guess, and picking messages happens on a timeline that mirrors the ticket.</p>
+    </header>
+    <div class="frames">
+      <figure>
+        <div class="zd-sidebar">
+          <div class="zd-apphead"><span class="logo"></span>Ticket Forwarder<span class="chev"></span></div>
+          <div class="sb">
+            <div class="field">
+              <span class="lbl">To</span>
+              <div class="tokens focus">
+                <span class="pill">cs@nrggym.com<button class="x" aria-label="Remove"></button></span>
+                <span class="typing">Type an email</span>
+                <button class="plus" aria-label="Contacts"></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="lbl">What to send</span>
+              <div class="a-options" role="radiogroup">
+                <button class="a-opt" role="radio" aria-checked="false"><span class="radio"></span><span><b>Original email</b><span class="d">Jordan's first message</span></span></button>
+                <button class="a-opt on" role="radio" aria-checked="true"><span class="radio"></span><span><b>Whole conversation</b><span class="d">4 public replies</span></span></button>
+                <button class="a-opt" role="radio" aria-checked="false"><span class="radio"></span><span><b>Conversation and internal notes</b><span class="d">6 messages, 2 internal</span></span></button>
+                <button class="a-opt" role="radio" aria-checked="false"><span class="radio"></span><span><b>Choose messages</b><span class="d">Pick from the ticket's timeline</span></span></button>
+              </div>
+            </div>
+
+            <div class="field a-check"><span class="tick sq on"></span>Include 2 attachments (1.4 MB)</div>
+
+            <div class="field">
+              <span class="lbl">Message <span class="muted small">(optional)</span></span>
+              <textarea class="input" placeholder="Hi, this came to us by mistake."></textarea>
+            </div>
+
+            <div class="a-foot">
+              <div class="a-subject">Subject: Fwd: Freeze my membership for June</div>
+              <button class="btn primary block">Forward</button>
+            </div>
+          </div>
+        </div>
+        <figcaption><strong>Sidebar.</strong> Include becomes a list of options with live counts. The subject line sits right above the button as a last check.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="zd-modal w-contacts">
+          <div class="mhead"><h3>Contacts</h3><button class="x lg" aria-label="Close"></button></div>
+          <div class="mbody">
+            <div style="display:flex;gap:8px;align-items:center">
+              <input class="input" placeholder="Search contacts"><button class="plus" aria-label="New contact"></button>
+            </div>
+            <div class="a-section">Added by your admin</div>
+            <ul class="a-list">
+              <li class="on"><span class="em">cs@nrggym.com</span><span class="tick"></span><span class="keep" aria-hidden="true"></span></li>
+              <li><span class="em">accounts@nrggym.com</span><span class="tick"></span><span class="keep" aria-hidden="true"></span></li>
+            </ul>
+            <div class="a-section">Team contacts</div>
+            <ul class="a-list">
+              <li><span class="em">frontdesk.leeds@nrggym.com</span><span class="tick"></span><button class="x lg" aria-label="Delete"></button></li>
+              <li><span class="em">memberships@nrggym.com</span><span class="tick"></span><button class="x lg" aria-label="Delete"></button></li>
+              <li><span class="em">pt.team@nrggym.com</span><span class="tick"></span><button class="x lg" aria-label="Delete"></button></li>
+            </ul>
+          </div>
+          <div class="mfoot"><span class="grow">1 selected</span><button class="btn primary">Done</button></div>
+        </div>
+        <figcaption><strong>Contacts window.</strong> Split into the admin's fixed list and the team's own, so it's obvious which ones can be deleted.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="zd-modal w-messages">
+          <div class="mhead"><h3>Choose messages to forward</h3><button class="x lg" aria-label="Close"></button></div>
+          <div class="mbody">
+            <div style="display:flex;justify-content:space-between;margin-bottom:12px" class="small">
+              <span class="muted">3 of 6 selected</span>
+              <span><button class="link">Select all</button>&nbsp;&nbsp;&nbsp;<button class="link">Clear</button></span>
+            </div>
+            <ol class="timeline">
+              <li class="tl on"><span class="dot"></span><div class="card"><span class="tick on"></span><div><div class="meta"><b>Jordan Ellis</b><span class="badge pub">Public reply</span>2 Dec, 09:14</div><p>Hi, I'm going travelling for June and would like to freeze my membership for the month. I've attached the freeze form and a copy of my flight booking.</p></div></div></li>
+              <li class="tl int"><span class="dot"></span><div class="card"><span class="tick"></span><div><div class="meta"><b>Alex Morgan</b><span class="badge int">Internal note</span>2 Dec, 09:40</div><p>This belongs to the membership team, not support. Checked his account: annual plan, eligible for one freeze.</p></div></div></li>
+              <li class="tl on"><span class="dot"></span><div class="card"><span class="tick on"></span><div><div class="meta"><b>Alex Morgan</b><span class="badge pub">Public reply</span>2 Dec, 09:42</div><p>Thanks Jordan, I'm passing this to our membership team who handle freezes. They'll be in touch within a day.</p></div></div></li>
+              <li class="tl on"><span class="dot"></span><div class="card"><span class="tick on"></span><div><div class="meta"><b>Jordan Ellis</b><span class="badge pub">Public reply</span>2 Dec, 10:03</div><p>Great, thank you. Can the freeze start on the 1st?</p></div></div></li>
+            </ol>
+          </div>
+          <div class="mfoot"><span class="grow">2 attachments in selected messages</span><button class="btn ghost">Cancel</button><button class="btn primary">Use 3 messages</button></div>
+        </div>
+        <figcaption><strong>Message picker.</strong> A timeline in ticket order, with internal notes marked by an amber dot. The button names how many messages it will use.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ====================================================== B -->
+  <section class="direction" id="dir-b" hidden>
+    <header>
+      <h2>B. Compose</h2>
+      <p>The sidebar becomes a small email compose form, because that's what forwarding is: who it goes to, what's sent, which files, and a message, laid out like an email header.</p>
+    </header>
+    <div class="frames">
+      <figure>
+        <div class="zd-sidebar">
+          <div class="zd-apphead"><span class="logo"></span>Ticket Forwarder<span class="chev"></span></div>
+          <div class="sb">
+            <div class="b-card">
+              <div class="b-row"><span class="k">To</span><div class="v"><div class="tokens"><span class="pill">cs@nrggym.com<button class="x" aria-label="Remove"></button></span><span class="pill">memberships@nrggym.com<button class="x" aria-label="Remove"></button></span><button class="plus" aria-label="Contacts"></button></div></div></div>
+              <div class="b-row"><span class="k">Send</span><div class="v"><button class="b-select">Whole conversation<span class="chev"></span></button></div></div>
+              <div class="b-row"><span class="k">Files</span><div class="v"><div class="b-files"><span class="b-file">freeze-form.pdf</span><span class="b-file off">flight-booking.jpg</span></div></div></div>
+              <div class="b-row"><span class="k">Message</span><div class="v"><textarea class="b-note" placeholder="Add a message for the recipient"></textarea></div></div>
+            </div>
+
+            <button class="btn primary block b-send">Forward</button>
+          </div>
+        </div>
+        <figcaption><strong>Sidebar.</strong> Labels sit on the left like an email header. Attachments are listed by name and tapped to leave one out.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="zd-modal w-contacts">
+          <div class="mhead"><h3>Address book</h3><button class="x lg" aria-label="Close"></button></div>
+          <div class="mbody">
+            <input class="input" placeholder="Search">
+            <div class="b-book">
+              <div class="b-letter">A</div>
+              <div class="b-entry"><span class="tick"></span><span class="em">accounts@nrggym.com<br><span class="who">Added by your admin</span></span></div>
+              <div class="b-letter">C</div>
+              <div class="b-entry on"><span class="tick on"></span><span class="em">cs@nrggym.com<br><span class="who">Added by your admin</span></span></div>
+              <div class="b-letter">F</div>
+              <div class="b-entry"><span class="tick"></span><span class="em">frontdesk.leeds@nrggym.com<br><span class="who">Added by Alex Morgan</span></span><button class="x lg" aria-label="Delete"></button></div>
+              <div class="b-letter">M</div>
+              <div class="b-entry"><span class="tick on"></span><span class="em">memberships@nrggym.com<br><span class="who">Added by Sam Okafor</span></span><button class="x lg" aria-label="Delete"></button></div>
+            </div>
+            <div class="b-add"><input class="input" placeholder="Add an email address"><button class="btn ghost">Add</button></div>
+          </div>
+          <div class="mfoot"><span class="grow">2 selected</span><button class="btn primary">Done</button></div>
+        </div>
+        <figcaption><strong>Address book.</strong> Grouped by first letter, and each entry says who added it, which helps when a shared list grows. Adding sits at the bottom, always visible.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="zd-modal w-messages">
+          <div class="mhead"><h3>Choose messages</h3><button class="x lg" aria-label="Close"></button></div>
+          <div class="mbody">
+            <div class="b-thread">
+              <div class="b-mail on open"><span class="tick on"></span><div style="flex:1;min-width:0"><div class="top"><span class="from">Jordan Ellis</span><span class="when">2 Dec, 09:14</span></div><div class="snip">Hi, I'm going travelling for June and would like to freeze my membership for the month.
+I've attached the freeze form and a copy of my flight booking.
+Thanks, Jordan</div><div class="b-attach"><span class="b-clip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 7.5l-5.6 5.6a3.5 3.5 0 01-5-5L9 2.2a2.3 2.3 0 013.3 3.3l-6 6a1.1 1.1 0 01-1.6-1.6L10.2 4.4"/></svg>freeze-form.pdf</span><span class="b-clip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 7.5l-5.6 5.6a3.5 3.5 0 01-5-5L9 2.2a2.3 2.3 0 013.3 3.3l-6 6a1.1 1.1 0 01-1.6-1.6L10.2 4.4"/></svg>flight-booking.jpg</span></div></div></div>
+              <div class="b-mail int"><span class="tick"></span><div style="flex:1;min-width:0"><div class="top"><span class="from">Alex Morgan</span><span class="when">09:40</span></div><div class="snip">This belongs to the membership team, not support. Checked his account: annual plan, eligible for one freeze.</div></div></div>
+              <div class="b-mail on"><span class="tick on"></span><div style="flex:1;min-width:0"><div class="top"><span class="from">Alex Morgan</span><span class="when">09:42</span></div><div class="snip">Thanks Jordan, I'm passing this to our membership team who handle freezes. Our freeze terms are attached.</div><div class="b-attach"><span class="b-clip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 7.5l-5.6 5.6a3.5 3.5 0 01-5-5L9 2.2a2.3 2.3 0 013.3 3.3l-6 6a1.1 1.1 0 01-1.6-1.6L10.2 4.4"/></svg>freeze-terms.pdf</span></div></div></div>
+              <div class="b-mail on"><span class="tick on"></span><div style="flex:1;min-width:0"><div class="top"><span class="from">Jordan Ellis</span><span class="when">10:03</span></div><div class="snip">Great, thank you. Can the freeze start on the 1st?</div></div></div>
+            </div>
+          </div>
+          <div class="mfoot"><span class="grow">3 of 4 selected</span><button class="btn ghost">Cancel</button><button class="btn primary">Use selected</button></div>
+        </div>
+        <figcaption><strong>Message picker.</strong> Looks like an email thread: one line per message, click a row to read it in full. Messages with attachments show each file with a paperclip, and selected messages get a purple edge.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ====================================================== C -->
+  <section class="direction" id="dir-c" hidden>
+    <header>
+      <h2>C. Quick send</h2>
+      <p>For agents who forward a lot. Fewer fields on screen, one tap choices, and a button that says exactly who it's sending to. The Contacts window works like a quick search you drive with the keyboard.</p>
+    </header>
+    <div class="frames">
+      <figure>
+        <div class="zd-sidebar">
+          <div class="zd-apphead"><span class="logo"></span>Ticket Forwarder<span class="chev"></span></div>
+          <div class="sb">
+            <div class="field c-to">
+              <div class="tokens"><span class="pill">cs@nrggym.com<button class="x" aria-label="Remove"></button></span><span class="pill">memberships@nrggym.com<button class="x" aria-label="Remove"></button></span><button class="plus" aria-label="Contacts"></button></div>
+            </div>
+
+            <div class="field">
+              <div class="c-chips" role="radiogroup" aria-label="What to send">
+                <button class="c-chip" role="radio" aria-checked="false">Original</button>
+                <button class="c-chip on" role="radio" aria-checked="true">Conversation</button>
+                <button class="c-chip" role="radio" aria-checked="false">With internal notes</button>
+                <button class="c-chip" role="radio" aria-checked="false">Choose messages</button>
+              </div>
+            </div>
+
+            <ul class="c-files field">
+              <li><span class="tick on"></span><span class="nm">freeze-form.pdf</span><span class="sz">220 KB</span></li>
+              <li><span class="tick on"></span><span class="nm">flight-booking.jpg</span><span class="sz">1.2 MB</span></li>
+            </ul>
+
+            <div class="c-addmsg"><button class="link">Add a message</button></div>
+
+            <button class="btn primary block">Forward to 2 people</button>
+
+            <div class="c-done"><span class="ok"></span><span>Forwarded to cs@nrggym.com and memberships@nrggym.com. A note was added to the ticket.</span></div>
+          </div>
+        </div>
+        <figcaption><strong>Sidebar.</strong> Shown just after sending. Include is four chips, files are named, and the message box stays out of the way until it's wanted.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="zd-modal w-contacts">
+          <div class="mbody" style="padding-top:18px">
+            <div class="c-search"><span class="mag"></span><input class="input" value="mem"></div>
+            <ul class="c-results" id="c-contacts">
+              <li class="c-group">Matches</li>
+              <li class="active c-pick" tabindex="0" role="checkbox" aria-checked="false"><span class="tick"></span><span class="em"><mark>mem</mark>berships@nrggym.com</span><span class="kbd">Enter</span></li>
+              <li class="c-group">Recently used</li>
+              <li class="c-pick" tabindex="0" role="checkbox" aria-checked="false"><span class="tick"></span><span class="em">cs@nrggym.com</span></li>
+              <li class="c-pick" tabindex="0" role="checkbox" aria-checked="false"><span class="tick"></span><span class="em">frontdesk.leeds@nrggym.com</span></li>
+              <li class="c-group">Not in your contacts?</li>
+              <li class="c-newline"><span class="plus" style="width:22px;height:22px"></span>Save a new address</li>
+            </ul>
+          </div>
+          <div class="mfoot"><button class="btn remove" id="c-remove" disabled>Remove</button><span class="grow"></span><button class="btn primary">Done</button></div>
+        </div>
+        <figcaption><strong>Contacts window.</strong> Opens with the cursor in search, with recently used addresses at the top. Tick contacts and Remove takes them out of the list. Remove stays greyed out until something is ticked. Try ticking one.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="zd-modal w-messages">
+          <div class="mhead"><h3>Choose messages</h3><button class="x lg" aria-label="Close"></button></div>
+          <div class="mbody">
+            <div class="c-tabs" role="tablist">
+              <button class="c-tab on">All<span>6</span></button>
+              <button class="c-tab">Public<span>4</span></button>
+              <button class="c-tab">Internal<span>2</span></button>
+            </div>
+            <div class="c-rows">
+              <div class="c-row on"><span class="tick on"></span><svg class="ico" viewBox="0 0 16 16" aria-label="Public reply"><path d="M2 3h12v8H6l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="who">Jordan Ellis</span><span class="sn">I'm going travelling for June and would like to freeze my membership</span><span class="tm">09:14</span></div>
+              <div class="c-row int"><span class="tick"></span><svg class="ico" viewBox="0 0 16 16" aria-label="Internal note"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="who">Alex Morgan</span><span class="sn">This belongs to the membership team, not support</span><span class="tm">09:40</span></div>
+              <div class="c-row on"><span class="tick on"></span><svg class="ico" viewBox="0 0 16 16" aria-label="Public reply"><path d="M2 3h12v8H6l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="who">Alex Morgan</span><span class="sn">Thanks Jordan, I'm passing this to our membership team</span><span class="tm">09:42</span></div>
+              <div class="c-row on"><span class="tick on"></span><svg class="ico" viewBox="0 0 16 16" aria-label="Public reply"><path d="M2 3h12v8H6l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="who">Jordan Ellis</span><span class="sn">Great, thank you. Can the freeze start on the 1st?</span><span class="tm">10:03</span></div>
+              <div class="c-row int"><span class="tick"></span><svg class="ico" viewBox="0 0 16 16" aria-label="Internal note"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="who">Alex Morgan</span><span class="sn">Forwarding to memberships now</span><span class="tm">10:05</span></div>
+              <div class="c-row"><span class="tick"></span><svg class="ico" viewBox="0 0 16 16" aria-label="Public reply"><path d="M2 3h12v8H6l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="who">Jordan Ellis</span><span class="sn">Also, will I still be charged for June?</span><span class="tm">10:20</span></div>
+            </div>
+          </div>
+          <div class="mfoot"><span class="grow">3 selected</span><button class="btn ghost">Cancel</button><button class="btn primary">Use selected</button></div>
+        </div>
+        <figcaption><strong>Message picker.</strong> One row per message with a speech bubble or padlock icon, so a long ticket fits on one screen. Tabs filter to public replies or internal notes.</figcaption>
+      </figure>
+    </div>
+  </section>
+</div>
+
+<script>
+  function show(id) {
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.for === id ? 'true' : 'false'); });
+    document.querySelectorAll('.direction').forEach(function (d) { d.hidden = d.id !== id; });
+  }
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () { show(tab.dataset.for); history.replaceState(null, '', '#' + tab.dataset.for); });
+  });
+  if (document.getElementById(location.hash.slice(1))) show(location.hash.slice(1));
+
+  // Contacts windows (Combined and Quick send): ticking enables Remove; Remove deletes the ticked rows.
+  [['d-contacts', 'd-remove'], ['c-contacts', 'c-remove']].forEach(function (ids) {
+    var list = document.getElementById(ids[0]);
+    var remove = document.getElementById(ids[1]);
+    if (!list || !remove) return;
+    function refresh() { remove.disabled = !list.querySelector('.c-pick .tick.on'); }
+    function toggle(li) {
+      var tick = li.querySelector('.tick');
+      var on = tick.classList.toggle('on');
+      li.setAttribute('aria-checked', on ? 'true' : 'false');
+      refresh();
+    }
+    list.querySelectorAll('.c-pick').forEach(function (li) {
+      li.addEventListener('click', function () { toggle(li); });
+      li.addEventListener('keydown', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(li); }
+      });
+    });
+    remove.addEventListener('click', function () {
+      list.querySelectorAll('.c-pick').forEach(function (li) {
+        if (li.querySelector('.tick.on')) li.remove();
+      });
+      refresh();
+    });
+    refresh();
+  });
+</script>
+</body>
+</html>

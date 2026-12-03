@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ticket Forwarder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <p class="status" id="loading">Loading ticket...</p>
+
+    <form id="form" hidden novalidate autocomplete="off">
+      <div class="compose">
+        <div class="row">
+          <span class="key">From</span>
+          <div class="val"><span class="from-addr" id="from-addr"></span></div>
+        </div>
+
+        <div class="row">
+          <label class="key" for="to">To</label>
+          <div class="val to-val">
+            <div class="tokens" id="tokens">
+              <input id="to" type="text" name="fwd-recipient-entry" autocomplete="off" autocorrect="off"
+                autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
+            </div>
+            <button type="button" class="plus-btn add-contact" id="open-contacts" title="Contacts"
+              aria-label="Open contacts" aria-haspopup="dialog" aria-expanded="false"></button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="key" for="include">Send</label>
+          <div class="val">
+            <select id="include" class="bare-select">
+              <option value="original">Original email only</option>
+              <option value="conversation">Whole public conversation</option>
+              <option value="all">Whole public conversation + internal notes</option>
+              <option value="custom">Custom</option>
+            </select>
+            <div class="custom-row" id="custom-row" hidden>
+              <span class="custom-summary" id="custom-summary"></span>
+              <button type="button" class="link-btn" id="custom-edit">Edit</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="key" id="files-key">Files</span>
+          <div class="val">
+            <div class="files" id="files" role="group" aria-labelledby="files-key"></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="key" for="note">Message</label>
+          <div class="val">
+            <textarea id="note" class="bare-text" rows="3" placeholder="Add a message for the recipient"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" id="send" class="primary send">Forward</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script src="https://static.zdassets.com/zendesk_app_framework_sdk/2.0/zaf_sdk.min.js"></script>
+  <script src="common.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

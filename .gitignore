@@ -1,0 +1,7 @@
+# Local test settings hold your Resend API key
+zcli.apps.config.json
+tmp/
+node_modules/
+
+# Generated test pages (rebuild with: node design/harness/build.js)
+design/harness/h-*.html

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose messages</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="modal">
+  <main>
+    <div class="modal-head">
+      <h1>Choose messages</h1>
+    </div>
+
+    <ul class="thread" id="list" aria-label="Messages on this ticket"></ul>
+    <p class="empty" id="empty" hidden>This ticket has no messages yet.</p>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="modal-foot">
+      <span class="count" id="count"></span>
+      <button type="button" class="link-btn" id="select-all">Select all</button>
+      <button type="button" class="link-btn" id="select-none">Clear</button>
+      <span class="grow"></span>
+      <button type="button" class="secondary" id="cancel">Cancel</button>
+      <button type="button" class="primary" id="done">Use selected</button>
+    </div>
+  </main>
+
+  <script src="https://static.zdassets.com/zendesk_app_framework_sdk/2.0/zaf_sdk.min.js"></script>
+  <script src="common.js"></script>
+  <script src="messages.js"></script>
+</body>
+</html>

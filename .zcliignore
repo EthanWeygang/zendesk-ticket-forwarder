@@ -1,0 +1,4 @@
+# Never ship local test settings (they hold the Resend API key)
+zcli.apps.config.json
+README.md
+design/**

@@ -1,0 +1,34 @@
+{
+  "app": {
+    "name": "Ticket Forwarder",
+    "short_description": "Forward a ticket's email to any address, just like forwarding in Outlook.",
+    "long_description": "Ticket Forwarder sends a normal forwarded email from the ticket sidebar, without changing the requester. Pick a recipient, add an optional note, and choose whether to send the original email, the whole public conversation, or the whole conversation including internal notes. Attachments are included. Replies can go straight to the customer, and an internal note records who forwarded the ticket and where it went.",
+    "installation_instructions": "1. Create a free account at resend.com and verify a sending domain (for example mail.yourdomain.com).\n2. Create an API key with sending access.\n3. Paste the API key and your default From address into the settings below.\n4. Optionally list addresses you forward to often.",
+    "parameters": {
+      "resend_api_key": {
+        "label": "Resend API key",
+        "helpText": "An API key from resend.com with permission to send email. It is stored securely and never shown to agents."
+      },
+      "from_address": {
+        "label": "Default From address",
+        "helpText": "The sender name and address on forwarded emails. Must be on a domain verified in Resend. Example: NRG Support <forwards@nrggym.com>"
+      },
+      "from_received_address": {
+        "label": "Send from the address the ticket was received at",
+        "helpText": "When ticked, forwards are sent from exactly the address the ticket was received at: a ticket that arrived at bedford@yourdomain.com is forwarded from bedford@yourdomain.com. Tickets that didn't arrive by email, or arrived at an address on a different domain to the default From address, use the default From address."
+      },
+      "reply_to_requester": {
+        "label": "Send replies to the customer",
+        "helpText": "When ticked, if the recipient clicks Reply, their reply goes to the ticket's requester instead of the From address."
+      },
+      "saved_addresses": {
+        "label": "Saved addresses",
+        "helpText": "Addresses agents forward to often, one per line. They appear in the Contacts list (the + next to To) and agents can't delete them. You can add a label: Sales Team <sales@example.com>"
+      },
+      "notes_as_bot": {
+        "label": "Post notes as \"Ticket Forwarder\"",
+        "helpText": "When ticked, the internal note is posted by a \"Ticket Forwarder\" end user that the app creates automatically (no email, no agent seat). The note still names the agent who forwarded. Untick to post notes as the agent."
+      }
+    }
+  }
+}
